@@ -905,6 +905,20 @@ service cloud.firestore {
             <tr><td>Offline ሲሆን ውሂብ መጥፋቱ</td><td>ሁሉም እድገት መጀመሪያ በ <code>localStorage</code> ውስጥ መቀመጡን ያረጋግጡ።</td></tr>
           </tbody>
         </table>
+
+        <h3>የሥርዓቱ ትስስርና ሪሌሽንሺፕ (System Correlation & Relationship Map)</h3>
+        <pre><code>Arena AI (Working Branch)
+  ⇄ GitHub (PR + GitHub Actions CI Gate: node --check & JSON validation)
+  → Vercel (Git Webhook Auto-Deploy: Framework Other, empty Build Command, "." Output Dir)
+  → Browser (index.html + window.__FIREBASE_CONFIG__ + sw.js + localStorage)
+  ⇄ Firebase (Auth + Firestore Cloud Sync + Authorized domains trust)</code></pre>
+        <ol>
+          <li><strong>Arena AI ↔ GitHub (CI Gate):</strong> ኮድ በ <strong>Working Branch</strong> ላይ ተጽፎ በ <strong>PR</strong> ይላካል፤ <strong>GitHub Actions</strong> <code>node --check</code> እና የ <code>manifest.json</code> / <code>manifest.webmanifest</code> <strong>JSON validation</strong> ያረጋግጣል።</li>
+          <li><strong>GitHub → Vercel (Auto-Deploy):</strong> በ <strong>Git Webhook / Import Integration</strong> (<code>Framework Preset: Other</code>፣ ባዶ <code>Build Command</code>፣ <code>.</code> <code>Output Directory</code>) አማካኝነት በ <code>main</code> <strong>Merge</strong> ጊዜ <strong>Auto-Deploy</strong> ይከሰታል።</li>
+          <li><strong>Vercel → Browser → Firebase (Build-less Flow):</strong> Server Env Injection በ build-less static HTML ውስጥ ስለማይሠራ፣ <code>window.__FIREBASE_CONFIG__</code> በ <code>index.html</code> ውስጥ ይቀመጣል እና Browser-side JS ወደ <strong>Firebase Auth & Firestore</strong> በቀጥታ ይደውላል።</li>
+          <li><strong>Firebase ↔ Vercel (Domain Trust):</strong> <code>auth/unauthorized-domain</code> ስህተትን ለማስወገድ በ <strong>Firebase Console (Authentication → Settings → Authorized domains)</strong> ውስጥ የ Vercel ዶሜይን መግባት አለበት።</li>
+          <li><strong>Offline-First Loop:</strong> <code>localStorage</code> (Instant local write) + <code>sw.js</code> (Cache) + <strong>Firestore</strong> (Cloud sync when online)።</li>
+        </ol>
       `,
       exam: [
         {
@@ -1026,6 +1040,42 @@ service cloud.firestore {
           ],
           answer: 1,
           explanation: 'ንጹህ Production PWA በ Console ውስጥ 0 ቀይ ስህተቶች ሊኖሩት ይገባል።'
+        },
+        {
+          type: 'Scenario',
+          q: 'Arena AI ↔ GitHub → Vercel ትስስር ላይ አዲስ PR ወደ main ከተዋሃደ በኋላ Vercel Auto-Deploy አልተነሳም ወይም CI ቀይ ሆነ። የመጀመሪያው ማረጋገጫ የቱ ነው?',
+          options: [
+            'GitHub Actions (node --check & JSON validation) ማለፉን እና Vercel Git Webhook / Output Directory (".") ትክክል መሆኑን መፈተሽ',
+            'የኮምፒውተር ድምጽ መጨመር',
+            'window.__FIREBASE_CONFIG__ መሰረዝ',
+            'Dark Mode ማጥፋት'
+          ],
+          answer: 0,
+          explanation: 'በዚህ ትስስር GitHub Actions CI Gate ስህተትን ይይዛል፤ Vercel ደግሞ በ Git Webhook ከ main merge ጋር ተሳስሮ Auto-Deploy ያደርጋል።'
+        },
+        {
+          type: 'Troubleshooting',
+          q: 'በ Vercel ላይ የታተመው Build-less Static PWA ላይ Login ሲሞከር «auth/unauthorized-domain» መጣ፣ እንዲሁም Server Env Injection አልሠራም። ሁለቱም ትስስሮች እንዴት ይስተካከላሉ?',
+          options: [
+            'Firebase ቁልፎችን በ index.html (window.__FIREBASE_CONFIG__) አስቀምጦ፣ በ Firebase Console → Authentication → Settings → Authorized domains ውስጥ የ Vercel ዶሜይን ማከል',
+            'process.envን በ index.html መጻፍ ብቻ',
+            'sw.js መሰረዝ',
+            'README.md መቀየር'
+          ],
+          answer: 0,
+          explanation: 'Build-less static HTML ውስጥ Server Env Injection ስለማይሠራ window.__FIREBASE_CONFIG__ ያስፈልጋል፤ domain trust ደግሞ በ Firebase Authorized domains ይረጋገጣል።'
+        },
+        {
+          type: 'Workflow Order',
+          q: 'የ Offline-First Loop ትክክለኛው የውሂብና የፋይል ፍሰት የቱ ነው?',
+          options: [
+            'Firestore → Delete cache → Crash when offline',
+            'localStorage (Instant local write) + sw.js (Cache) → Firestore (Cloud sync when online & signed in)',
+            'GitHub Actions → localStorage → No browser cache',
+            'Vercel Build Command → SQL → Offline error'
+          ],
+          answer: 1,
+          explanation: 'Offline-First Loop መጀመሪያ localStorage ላይ ይጽፋል፣ sw.js ፋይሎችን cache ያደርጋል፣ ከዚያ ኢንተርኔት ሲኖር ወደ Firestore ያመሳስላል።'
         }
       ]
     },

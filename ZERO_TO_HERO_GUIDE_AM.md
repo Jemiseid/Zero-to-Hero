@@ -279,3 +279,39 @@
   - **መፍትሄ፦** በ `sw.js` ውስጥ የ `CACHE_NAME` ስሪት (Version) ይጨምሩ (ለምሳሌ `study-pwa-v2`)፣ ከዚያም በ DevTools **Application → Service Workers → Update / Unregister** አድርገው **Hard Refresh** ያድርጉ።
 - **ስህተት፦** የ "Install App" (ወደ ስክሪን ጨምር) አማራጭ አለመታየቱ።
   - **መፍትሄ፦** ድረ-ገጹ በ **HTTPS** መሆኑን፣ `manifest.json` ትክክለኛ `192x192` እና `512x512` አዶዎች (Icons) እንዳሉት እና **Service Worker** መመዝገቡን ያረጋግጡ።
+
+---
+
+## 7. የሥርዓቱ ትስስርና ሪሌሽንሺፕ (System Correlation & Relationship Map)
+
+የ **Static / Build-less PWA** ስርዓት ውስጥ ያሉት መሳሪያዎች እርስ በርስ እንዴት እንደሚተሳሰሩ ከታች በግልጽ ቀርቧል፦
+
+```text
+Arena AI (Working Branch / Code)
+   ⇄ GitHub (PR + GitHub Actions CI Gate: node --check & JSON validation)
+   → Vercel (Git Webhook Auto-Deploy: Framework Other, empty Build Command, "." Output Dir)
+   → Browser (index.html + window.__FIREBASE_CONFIG__ + sw.js + localStorage)
+   ⇄ Firebase (Auth + Firestore Cloud Sync + Authorized domains trust)
+```
+
+1. **Arena AI ↔ GitHub (Code & CI Gate):**
+   - ኮድ መጻፍና ማስተካከል ሁልጊዜ በ **Working Branch** ላይ ይከናወናል።
+   - ለውጦች በ **Pull Request (PR)** ወደ GitHub ሲገቡ፣ **GitHub Actions** (CI Gate) `node --check` እና የ `manifest.json` / `manifest.webmanifest` **JSON validation** ያስኬዳል።
+   - ፍተሻዎቹ አረንጓዴ (Passed) ሲሆኑ ብቻ ወደ `main` ይዋሃዳሉ (Merge)።
+
+2. **GitHub → Vercel (Auto-Deploy Integration):**
+   - Vercel ከ GitHub ማጠራቀሚያ ጋር በ **Git Webhook / Import Integration** ይገናኛል (`Framework Preset: Other`፣ ባዶ `Build Command`፣ `.` `Output Directory`)።
+   - በ `main` ቅርንጫፍ ላይ **Merge** በተደረገ ቁጥር **Auto-Deploy** ይነሳል።
+
+3. **Vercel → Browser → Firebase (Build-less Static Flow):**
+   - በ **Build-less static hosting** ውስጥ ምንም server/bundler build step ስለሌለ **Server Env Injection** ወደ `index.html` **አይሠራም**።
+   - ስለዚህ `window.__FIREBASE_CONFIG__` በ `index.html` ውስጥ በቀጥታ ይቀመጣል፣ እና **Browser-side JavaScript** በቀጥታ ወደ **Firebase Auth & Firestore** ይደውላል።
+
+4. **Firebase ↔ Vercel (Domain Trust):**
+   - `auth/unauthorized-domain` ስህተትን ለማስወገድ፣ በ **Firebase Console (Authentication → Settings → Authorized domains)** ውስጥ የ Vercel ዶሜይን (`your-project.vercel.app`) መግባት አለበት።
+
+5. **Offline-First Loop (`localStorage` + `sw.js` + Firestore):**
+   - **Instant local write:** ተጠቃሚው የሚያደርገው ለውጥ መጀመሪያ በ `localStorage` ውስጥ ወዲያውኑ ይቀመጣል።
+   - **Cache:** `sw.js` (Service Worker) ዋና ፋይሎችን cache በማድረግ ያለ ኢንተርኔት እንዲከፈት ያደርጋል።
+   - **Cloud sync:** ኢንተርኔት ሲኖር እና ተጠቃሚው ሲገባ (Signed in)፣ ውሂቡ ወደ **Firestore** ይመሳሰላል።
+
