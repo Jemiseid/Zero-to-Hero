@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'arena/**']
+  pull_request:
+    branches: [main]
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Check required files exist
+        run: |
+          for f in index.html styles.css app.js data/chapters.js sw.js manifest.json manifest.webmanifest icons/icon.svg; do
+            test -f "$f" || (echo "Missing required file: $f" && exit 1)
+          done
+
+      - name: JavaScript syntax check (node --check)
+        run: |
+          node --check app.js
+          node --check data/chapters.js
+          node --check sw.js
+
+      - name: Validate PWA manifests (JSON)
+        run: |
+          node -e "JSON.parse(require('fs').readFileSync('manifest.json', 'utf8'));"
+          node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest', 'utf8'));"
+          echo "All manifest JSON files are valid."

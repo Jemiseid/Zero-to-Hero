@@ -1,0 +1,19 @@
+{
+  "name": "ከዜሮ እስከ ሄሮ — PWA የጥናት መድረክ",
+  "short_name": "Zero to Hero",
+  "description": "በአማርኛ የተዘጋጀ ከዜሮ እስከ ሄሮ የድረ-ገጽና የ Offline-First PWA ግንባታ የጥናትና የፈተና መድረክ",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#2563eb",
+  "lang": "am",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
