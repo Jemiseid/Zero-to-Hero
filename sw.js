@@ -1,4 +1,4 @@
-const CACHE_NAME = 'zero-to-hero-pwa-v1';
+const CACHE_NAME = 'zero-to-hero-pwa-v2';
 const CORE_ASSETS = [
   './',
   './index.html',

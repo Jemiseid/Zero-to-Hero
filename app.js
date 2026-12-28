@@ -11,7 +11,8 @@
     completed: {},      // { [chapterId]: true }
     scores: {},         // { [chapterId]: { best: number, total: number } }
     theme: 'light',
-    fontScale: 1
+    fontScale: 1,
+    sidebarCollapsed: false
   };
 
   let state = loadState();
@@ -53,6 +54,48 @@
     document.documentElement.style.setProperty('--font-scale', String(state.fontScale));
   }
 
+  function isMobileViewport() {
+    return window.matchMedia('(max-width: 860px)').matches;
+  }
+
+  function applySidebarState() {
+    const shell = el('appShell');
+    const sidebar = el('sidebar');
+    const backdrop = el('sidebarBackdrop');
+    const toggleBtn = el('sidebarToggleBtn');
+
+    if (isMobileViewport()) {
+      shell.classList.remove('sidebar-collapsed');
+      const isOpen = sidebar.classList.contains('open');
+      backdrop.classList.toggle('open', isOpen);
+      backdrop.setAttribute('aria-hidden', String(!isOpen));
+      toggleBtn.setAttribute('aria-expanded', String(isOpen));
+    } else {
+      sidebar.classList.remove('open');
+      backdrop.classList.remove('open');
+      backdrop.setAttribute('aria-hidden', 'true');
+      const collapsed = !!state.sidebarCollapsed;
+      shell.classList.toggle('sidebar-collapsed', collapsed);
+      toggleBtn.setAttribute('aria-expanded', String(!collapsed));
+    }
+  }
+
+  function closeMobileSidebar() {
+    el('sidebar').classList.remove('open');
+    applySidebarState();
+  }
+
+  function toggleSidebar() {
+    if (isMobileViewport()) {
+      el('sidebar').classList.toggle('open');
+      applySidebarState();
+    } else {
+      state.sidebarCollapsed = !state.sidebarCollapsed;
+      applySidebarState();
+      saveState();
+    }
+  }
+
   function updateProgress() {
     const studyChapters = DATA.chapters.filter((c) => c.id !== 'final-exam');
     const doneCount = studyChapters.filter((c) => state.completed[c.id]).length;
@@ -91,7 +134,9 @@
         state.activeChapterId = ch.id;
         saveState();
         renderAll();
-        el('sidebar').classList.remove('open');
+        if (isMobileViewport()) {
+          closeMobileSidebar();
+        }
       });
       nav.appendChild(btn);
     });
@@ -208,6 +253,7 @@
   function renderAll() {
     applyTheme();
     applyFontScale();
+    applySidebarState();
     updateProgress();
     renderNav(el('searchInput').value);
     renderTabs();
@@ -392,7 +438,20 @@
     saveState();
   });
   el('printBtn').addEventListener('click', () => window.print());
-  el('mobileMenuBtn').addEventListener('click', () => el('sidebar').classList.toggle('open'));
+  el('sidebarToggleBtn').addEventListener('click', toggleSidebar);
+  el('sidebarBackdrop').addEventListener('click', closeMobileSidebar);
+  window.addEventListener('resize', applySidebarState);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (el('sidebar').classList.contains('open')) {
+        closeMobileSidebar();
+      } else if (!isMobileViewport() && !state.sidebarCollapsed) {
+        state.sidebarCollapsed = true;
+        applySidebarState();
+        saveState();
+      }
+    }
+  });
 
   el('authBtn').addEventListener('click', () => {
     el('authMsg').textContent = '';
