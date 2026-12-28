@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="am" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ከዜሮ እስከ ሄሮ — PWA የጥናት መድረክ</title>
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="description" content="በአማርኛ የተዘጋጀ ከዜሮ እስከ ሄሮ የድረ-ገጽና የ Offline-First PWA ግንባታ የጥናትና የፈተና መድረክ" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script>
+    // Build-less Static Hosting: Configure Firebase Web App keys here.
+    // Remember to add your Vercel domain under Firebase Console ->
+    // Authentication -> Settings -> Authorized domains.
+    window.__FIREBASE_CONFIG__ = window.__FIREBASE_CONFIG__ || {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT.firebasestorage.app",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <img src="./icons/icon.svg" alt="Zero to Hero" />
+        <div>
+          <h1>ከዜሮ እስከ ሄሮ</h1>
+          <p>Offline-First PWA የጥናት መድረክ</p>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <input
+          type="search"
+          id="searchInput"
+          placeholder="ምዕራፍ ወይም ርዕስ ፈልግ... (Search)"
+          aria-label="ምዕራፍ ፈልግ"
+        />
+      </div>
+
+      <div class="progress-card">
+        <div class="progress-header">
+          <span>የእድገት ቆጣሪ (Progress)</span>
+          <span id="progressText">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <nav class="chapter-nav" id="chapterNav" aria-label="ምዕራፎች"></nav>
+
+      <div class="sidebar-footer">
+        <span class="sync-dot" id="syncDot"></span>
+        <span id="syncStatus">ከመስመር ውጭ / Local Storage</span>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="btn mobile-menu-btn" id="mobileMenuBtn" type="button">☰ ምዕራፎች</button>
+          <div class="btn-group" role="group" aria-label="የፊደል መጠን">
+            <button class="btn" id="fontDownBtn" type="button" title="ፊደል አሳንስ">U-</button>
+            <button class="btn" id="fontResetBtn" type="button" title="መደበኛ ፊደል">U</button>
+            <button class="btn" id="fontUpBtn" type="button" title="ፊደል አሳድግ">U+</button>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button class="btn" id="themeToggleBtn" type="button">🌙 ጨለማ</button>
+          <button class="btn" id="printBtn" type="button">🖨 አትም / PDF</button>
+          <button class="btn btn-primary" id="authBtn" type="button">🔐 ግባ / ተመዝገብ</button>
+        </div>
+      </header>
+
+      <main class="content-wrap">
+        <section class="chapter-header">
+          <div class="chapter-kicker" id="chapterKicker">Zero to Hero</div>
+          <h2 id="chapterTitle">...</h2>
+          <p id="chapterSubtitle">...</p>
+        </section>
+
+        <!-- Two Options Only -->
+        <div class="tabs" role="tablist" aria-label="የጥናት አማራጮች">
+          <button
+            class="tab-btn active"
+            id="tabNotes"
+            role="tab"
+            aria-selected="true"
+            type="button"
+          >
+            📘 ሙሉ ማብራሪያ (Complete Notes)
+          </button>
+          <button
+            class="tab-btn"
+            id="tabExam"
+            role="tab"
+            aria-selected="false"
+            type="button"
+          >
+            📝 የምዕራፍ ፈተና (Chapter Exam)
+          </button>
+        </div>
+
+        <section class="panel" id="notesPanel">
+          <div class="notes-content" id="notesContent"></div>
+          <div class="mark-done-row">
+            <button class="btn btn-primary" id="markDoneBtn" type="button">✓ ይህን ምዕራፍ አጠናቅቄያለሁ</button>
+            <button class="btn" id="goToExamBtn" type="button">ወደ ምዕራፍ ፈተና ቀጥል →</button>
+          </div>
+        </section>
+
+        <section class="panel" id="examPanel" hidden>
+          <div class="exam-summary">
+            <div>
+              <strong id="examTitle">የምዕራፍ ፈተና</strong>
+              <div id="examBestScore" style="font-size: 0.85rem; color: var(--text-muted);">ምርጥ ውጤት: —</div>
+            </div>
+            <div id="examCurrentScore" style="font-weight: 700;"></div>
+          </div>
+
+          <form id="examForm"></form>
+
+          <div class="exam-actions">
+            <button class="btn btn-primary" id="submitExamBtn" type="button">ፈተናውን አስረክብና አረጋግጥ</button>
+            <button class="btn" id="resetExamBtn" type="button">እንደገና ጀምር</button>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Auth Modal -->
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+      <h3 id="authModalTitle">መለያ እና የደመና ማመሳሰል (Firebase Sync)</h3>
+      <p style="font-size: 0.84rem; color: var(--text-muted); margin-top: 0;">
+        በኢሜይልና የይለፍ ቃል (Email/Password) በመግባት የጥናት እድገትዎን ከ Firebase Firestore ጋር ያመሳስሉ።
+      </p>
+
+      <div id="authUserInfo" hidden style="margin-bottom: 12px; font-size: 0.9rem;"></div>
+
+      <div id="authFormFields">
+        <div class="field">
+          <label for="authEmail">ኢሜይል (Email)</label>
+          <input type="email" id="authEmail" placeholder="name@example.com" />
+        </div>
+        <div class="field">
+          <label for="authPassword">የይለፍ ቃል (Password)</label>
+          <input type="password" id="authPassword" placeholder="ቢያንስ 6 ቁምፊ" />
+        </div>
+      </div>
+
+      <div class="auth-msg" id="authMsg"></div>
+
+      <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;">
+        <button class="btn btn-primary" id="loginBtn" type="button">ግባ (Login)</button>
+        <button class="btn" id="signupBtn" type="button">ተመዝገብ (Sign Up)</button>
+        <button class="btn" id="logoutBtn" type="button" hidden>ውጣ (Logout)</button>
+        <button class="btn" id="closeAuthBtn" type="button" style="margin-left: auto;">ዝጋ</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./data/chapters.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
